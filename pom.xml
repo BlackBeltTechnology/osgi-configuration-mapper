@@ -205,6 +205,7 @@
                         <Import-Package>
                             !lombok,
                             javax.annotation;version="[1.0,2)",
+                            com.google.common.*;version="[30.0,34)",
                             *
                         </Import-Package>
 <!--                             javax.xml.bind;version="[2.3,3)", -->
