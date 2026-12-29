@@ -88,18 +88,18 @@ This is a single-module project (packaging: `bundle`). All classes live in `hu.b
 - **Freemarker 2.3.28** — template processing engine
 - **JAXB API 2.2** — XML extension file parsing (with Glassfish XJC 2.3.1 for code generation)
 - **Google Guava 30.0-jre** — ImmutableMap, CaseFormat, Ordering, collection utilities
-- **Lombok 1.18.34** — @Slf4j, @SneakyThrows, @Builder, @Getter
+- **Lombok 1.18.48** — @Slf4j, @SneakyThrows, @Builder, @Getter
 
 ### Build & Quality
 - **Maven 3.9.4** with Maven Wrapper
 - **maven-bundle-plugin 6.0.0** (Felix) — OSGi bundle packaging and manifest generation
 - **jaxb2-maven-plugin 3.1.0** — XSD-to-Java code generation
 - **flatten-maven-plugin 1.2.7** — CI-friendly `${revision}` versioning
-- **JaCoCo 0.8.12** — code coverage
+- **JaCoCo 0.8.16** — code coverage
 - **SonarQube Maven Plugin 3.9.1.2184** — static analysis
 - **JUnit Jupiter 5.6.2** — test framework
 - **PAX Exam 4.13.4** — OSGi integration testing with Apache Felix 5.6.12
-- **Mockito 3.0.0** — mocking
+- **Mockito 5.25.0** — mocking
 - **Hamcrest 1.3** — assertion matchers
 
 ## Build Commands
