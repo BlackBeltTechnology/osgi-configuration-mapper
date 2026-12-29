@@ -178,7 +178,7 @@ graph LR
         FM[Freemarker 2.3.28]
         JAXB[JAXB API 2.2]
         Guava[Google Guava 30.0]
-        Lombok[Lombok 1.18.34]
+        Lombok[Lombok 1.18.48]
     end
 
     subgraph OSGi Configuration Mapper
