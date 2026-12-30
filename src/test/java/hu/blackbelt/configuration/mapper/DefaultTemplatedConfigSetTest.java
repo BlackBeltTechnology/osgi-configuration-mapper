@@ -27,13 +27,18 @@ import org.junit.runner.RunWith;
 import org.ops4j.pax.exam.Configuration;
 import org.ops4j.pax.exam.Option;
 import org.ops4j.pax.exam.junit.PaxExam;
+import org.ops4j.pax.exam.spi.reactors.ExamReactorStrategy;
+import org.ops4j.pax.exam.spi.reactors.PerClass;
 import org.osgi.framework.InvalidSyntaxException;
 import org.osgi.service.cm.ConfigurationAdmin;
 
 import javax.inject.Inject;
+import java.io.File;
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collector;
 import java.util.stream.Collectors;
 
@@ -41,16 +46,19 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
 import static org.ops4j.pax.exam.CoreOptions.*;
 import static org.ops4j.pax.exam.cm.ConfigurationAdminOptions.newConfiguration;
+import static org.ops4j.pax.exam.karaf.options.KarafDistributionOption.*;
 
 @RunWith(PaxExam.class)
-//@ExamReactorStrategy(PerMethod.class)
+@ExamReactorStrategy(PerClass.class)
 @Slf4j
 public class DefaultTemplatedConfigSetTest {
 
     private static final String CONFIGSET_PID = "configset";
+    private static final int CONFIGURATION_COUNT = 12;
     private static final String VALUE1_VALUE = "contextVar1TemplateDefault";
     private static final String VALUE2_VALUE = "var2FromSystem";
     private static final String VALUE3_VALUE = "var3FromOsgi";
+    private static final String KARAF_VERSION = System.getProperty("karafVersion");
     private static final String KARAF_HOME = "/karaf";
     private static final String TEST_CONFIG1_FACTORY_PID = "test1.config";
     private static final String TEST_CONFIG1_INSTANCE = "tst";
@@ -69,46 +77,31 @@ public class DefaultTemplatedConfigSetTest {
 
     @Configuration
     public Option[] config() {
-        System.getProperties().put("KARAF_HOME", KARAF_HOME);
-        System.getProperties().put(SYSTEM_VARIABLE, SYSTEM_VARIABLE);
-        System.getProperties().put("contextVar2", VALUE2_VALUE);
-
         return options(
-                cleanCaches(),
+                karafDistributionConfiguration()
+                        .frameworkUrl(maven("org.apache.karaf", "apache-karaf").type("zip").versionAsInProject())
+                        .karafVersion(KARAF_VERSION)
+                        .unpackDirectory(new File("target", "exam"))
+                        .useDeployFolder(false),
+                keepRuntimeFolder(),
+                configureConsole().ignoreLocalConsole(),
 
-                bootDelegationPackage("com.sun.*"),
-
-                systemPackages("org.w3c.dom.traversal"),
+                systemProperty("KARAF_HOME").value(KARAF_HOME),
+                systemProperty(SYSTEM_VARIABLE).value(SYSTEM_VARIABLE),
+                systemProperty("contextVar2").value(VALUE2_VALUE),
 
                 environment("PREFIX_ENV=testFromEnv"),
+                environment("ANOTHER_ENV=testFromAnotherEnv"),
 
-                mavenBundle("org.apache.servicemix.specs", "org.apache.servicemix.specs.activation-api-1.2.1", "1.2.1_3"),
-
-//                mavenBundle("javax.xml.bind", "jaxb-api", "2.3.1"),
-//                mavenBundle("com.sun.xml.bind", "jaxb-osgi", "2.3.3"),
-//                mavenBundle("org.apache.servicemix.bundles", "org.apache.servicemix.bundles.jaxb-runtime", "2.3.2_2"),
-
-                mavenBundle("org.apache.servicemix.specs", "org.apache.servicemix.specs.stax-api-1.0", "2.9.0"),
-                mavenBundle("org.apache.servicemix.specs", "org.apache.servicemix.specs.jaxb-api-2.2", "2.2.0"),
-                mavenBundle("org.apache.servicemix.bundles", "org.apache.servicemix.bundles.jaxb-impl", "2.2.11_1"),
-
-
-                mavenBundle("org.osgi", "org.osgi.util.promise", "1.1.1"),
-                mavenBundle("org.osgi", "org.osgi.util.function", "1.1.0"),
-                mavenBundle("org.apache.felix", "org.apache.felix.scr", "2.1.20"),
-                mavenBundle("org.apache.felix", "org.apache.felix.configadmin", "1.9.16"),
-
-
-                mavenBundle("org.slf4j", "slf4j-api", "1.6.1"),
-                mavenBundle("ch.qos.logback", "logback-core", "1.0.6"),
-                mavenBundle("ch.qos.logback", "logback-classic", "1.0.6"),
+                // JAXB is part of Karaf
+                features(maven("org.apache.karaf.features", "standard").classifier("features").type("xml").versionAsInProject(), "scr"),
 
                 // Dependencies
-                mavenBundle("com.google.guava", "failureaccess", "1.0.1"),
-                mavenBundle("com.google.guava", "guava", "27.1-jre"),
-                mavenBundle("org.apache.servicemix.bundles", "org.apache.servicemix.bundles.freemarker", "2.3.22_1"),
+                mavenBundle("com.google.guava", "failureaccess", "1.0.3"),
+                mavenBundle("com.google.guava", "guava", "33.4.8-jre"),
+                mavenBundle("org.apache.servicemix.bundles", "org.apache.servicemix.bundles.freemarker", "2.3.33_1"),
 
-                bundle("reference:file:target/classes"),
+                bundle(new File(System.getProperty("bundleFile")).toURI().toString()),
 
                 newConfiguration(CONFIGSET_PID)
                         .put("templatePath", "/config-templates")
@@ -126,23 +119,36 @@ public class DefaultTemplatedConfigSetTest {
 
                         .asOption(),
 
-                // JUnit, Hamcrast
-                mavenBundle().groupId( "org.apache.servicemix.bundles" ).artifactId( "org.apache.servicemix.bundles.hamcrest" ).version( "1.3_1"),
-                junitBundles());
+                mavenBundle("org.apache.servicemix.bundles", "org.apache.servicemix.bundles.hamcrest", "1.3_1"));
     }
 
     List<org.osgi.service.cm.Configuration> configurations;
 
     @Before
-    public void init() throws IOException, InvalidSyntaxException {
-        configurations = Arrays.asList(configAdmin.listConfigurations(null));
+    public void init() throws IOException, InvalidSyntaxException, InterruptedException {
+        // Templates are processed asynchronously after the start of the bundles.
+        final long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
+        do {
+            configurations = listConfigurations();
+            if (configurations.size() >= CONFIGURATION_COUNT) {
+                break;
+            }
+            Thread.sleep(100);
+        } while (System.nanoTime() < deadline);
 
         configurations.stream().forEach(cfg -> LOGGER.info(" - {} CFG: {}", cfg.getPid(), cfg.getProperties()));
     }
 
+    private List<org.osgi.service.cm.Configuration> listConfigurations() throws IOException, InvalidSyntaxException {
+        // Karaf has configurations of its own.
+        final org.osgi.service.cm.Configuration[] result = configAdmin.listConfigurations(
+                "(|(service.pid=" + CONFIGSET_PID + ")(__osgi_templated_config_name=*))");
+        return result != null ? Arrays.asList(result) : Collections.emptyList();
+    }
+
     @Test
     public void testAllConfigSets() {
-        assertThat(configurations.size(), equalTo(12));
+        assertThat(configurations.size(), equalTo(CONFIGURATION_COUNT));
     }
 
     @Test

@@ -176,7 +176,7 @@ graph LR
         OSGi[OSGi Core 6.0.0 & Compendium]
         CM[OSGi ConfigurationAdmin]
         FM[Freemarker 2.3.28]
-        JAXB[JAXB API 2.2]
+        JAXB[Jakarta XML Binding 4.0]
         Guava[Google Guava 30.0]
         Lombok[Lombok 1.18.48]
     end
