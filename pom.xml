@@ -24,11 +24,10 @@
         <maven.compiler.target>21</maven.compiler.target>
         <pax.exam.framework>felix</pax.exam.framework>
         <pax.exam.logging>none</pax.exam.logging>
-        <felix.osgi.version>5.6.12</felix.osgi.version>
-        <exam.version>4.13.4</exam.version>
-        <url.version>1.6.0</url.version>
-        <karaf-version>4.4.7</karaf-version>
-        <revision>1.0.1-SNAPSHOT</revision>
+        <exam.version>4.13.5</exam.version>
+        <url.version>2.5.2</url.version>
+        <karaf-version>4.5.1</karaf-version>
+        <revision>2.0.0-SNAPSHOT</revision>
 
         <surefire-version>3.5.1</surefire-version>
 
@@ -211,7 +210,6 @@
                             com.google.common.*;version="[30.0,34)",
                             *
                         </Import-Package>
-<!--                             javax.xml.bind;version="[2.3,3)", -->
                     </instructions>
                 </configuration>
             </plugin>
@@ -238,20 +236,25 @@
                         </configuration>
                     </execution>
                 </executions>
-                <dependencies>
-                    <dependency>
-                        <groupId>org.glassfish.jaxb</groupId>
-                        <artifactId>jaxb-xjc</artifactId>
-                        <version>2.3.1</version>
-                    </dependency>
-                    <dependency>
-                        <groupId>com.sun.activation</groupId>
-                        <artifactId>jakarta.activation</artifactId>
-                        <version>1.2.1</version>
-                    </dependency>
-                </dependencies>
             </plugin>
 
+
+            <!-- The Pax Exam test installs the packaged bundle into Karaf, so it runs after the package phase -->
+            <plugin>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>default-test</id>
+                        <phase>integration-test</phase>
+                        <configuration>
+                            <systemPropertyVariables>
+                                <bundleFile>${project.build.directory}/${project.build.finalName}.jar</bundleFile>
+                                <karafVersion>${karaf-version}</karafVersion>
+                            </systemPropertyVariables>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
 
             <!-- Needed if you use versionAsInProject() -->
             <plugin>
@@ -473,9 +476,14 @@
         </dependency>
 
         <dependency>
-            <groupId>javax.xml.bind</groupId>
-            <artifactId>jaxb-api</artifactId>
-            <version>2.2</version>
+            <groupId>jakarta.xml.bind</groupId>
+            <artifactId>jakarta.xml.bind-api</artifactId>
+            <version>4.0.6</version>
+        </dependency>
+        <dependency>
+            <groupId>org.glassfish.jaxb</groupId>
+            <artifactId>jaxb-runtime</artifactId>
+            <version>4.0.10</version>
         </dependency>
 
         <dependency>
@@ -498,10 +506,45 @@
         </dependency>
 
         <dependency>
-            <groupId>org.apache.felix</groupId>
-            <artifactId>org.apache.felix.framework</artifactId>
-            <version>${felix.osgi.version}</version>
+            <groupId>org.junit.vintage</groupId>
+            <artifactId>junit-vintage-engine</artifactId>
+            <version>5.6.2</version>
             <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>javax.inject</groupId>
+            <artifactId>javax.inject</artifactId>
+            <version>1</version>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.apache.karaf</groupId>
+            <artifactId>apache-karaf</artifactId>
+            <version>${karaf-version}</version>
+            <type>zip</type>
+            <scope>test</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.karaf.features</groupId>
+            <artifactId>standard</artifactId>
+            <version>${karaf-version}</version>
+            <classifier>features</classifier>
+            <type>xml</type>
+            <scope>test</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>ch.qos.logback</groupId>
@@ -518,7 +561,7 @@
         
         <dependency>
             <groupId>org.ops4j.pax.exam</groupId>
-            <artifactId>pax-exam-container-native</artifactId>
+            <artifactId>pax-exam-container-karaf</artifactId>
             <version>${exam.version}</version>
             <scope>test</scope>
         </dependency>
