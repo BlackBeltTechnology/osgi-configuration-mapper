@@ -31,7 +31,7 @@ graph TD
 Run tests only:
 
 ```sh
-mvn clean test
+mvn clean verify
 ```
 
 Full build (compile, test, package, install to local repo):
@@ -43,7 +43,7 @@ mvn clean install
 Run a single test class:
 
 ```sh
-mvn test -Dtest=DefaultTemplatedConfigSetTest
+mvn verify -Dtest=DefaultTemplatedConfigSetTest
 ```
 
 ## Build Lifecycle
@@ -52,9 +52,9 @@ mvn test -Dtest=DefaultTemplatedConfigSetTest
 flowchart LR
     clean[clean] --> gen["generate-sources<br/>(JAXB xjc, delombok)"]
     gen --> compile[compile]
-    compile --> test["test<br/>(PAX Exam + Felix)"]
-    test --> package["package<br/>(OSGi bundle)"]
-    package --> verify["verify<br/>(JaCoCo coverage)"]
+    compile --> package["package<br/>(OSGi bundle)"]
+    package --> itest["integration-test<br/>(PAX Exam + Karaf)"]
+    itest --> verify["verify<br/>(JaCoCo coverage)"]
     verify --> install[install]
     install --> deploy[deploy]
     package -.->|"profile: sign-artifacts"| sign[sign artifacts]
