@@ -75,9 +75,7 @@ This is a single-module project (packaging: `bundle`). All classes live in `hu.b
 
 ### Generated Code
 
-| Source | Generator | Purpose |
-|--------|-----------|---------|
-| `configuration_mapper_v1.xsd` | JAXB (jaxb2-maven-plugin) | Generates `Components` and `ComponentType` classes for XML extension parsing |
+JAXB (`jaxb2-maven-plugin`) generates the `Components` and `ComponentType` classes for XML extension parsing from `configuration_mapper_v1.xsd`.
 
 ## Technology Stack
 
@@ -146,8 +144,6 @@ mvn clean deploy -Prelease-central
 | File | Purpose |
 |------|---------|
 | `pom.xml` | Build config, dependencies, profiles, plugin management |
-| `src/main/resources/configuration_mapper_v1.xsd` | XML schema for extension files (factory PIDs, conditions) |
-| `src/main/bindings/SkipElementProperties.xjc` | JAXB binding customization for XSD code generation |
 | `.mvn/jvm.config` | JVM options for Maven build (`-Xms1024m -Xmx2048m`) |
 | `.mvn/extensions.xml` | Maven build extensions (Tycho Pomless, Maven Wagon) |
 | `.github/workflows/build.yml` | Main CI/CD pipeline |
