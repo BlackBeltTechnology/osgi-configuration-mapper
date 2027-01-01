@@ -25,13 +25,14 @@ import com.google.common.collect.Ordering;
 import hu.blackbelt.osgi.configuration.mapper.v1.xml.ns.definition.Components;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.glassfish.jaxb.runtime.v2.JAXBContextFactory;
 import org.osgi.framework.InvalidSyntaxException;
 import org.osgi.service.cm.Configuration;
 import org.osgi.service.cm.ConfigurationAdmin;
 
-import javax.xml.bind.JAXBContext;
-import javax.xml.bind.JAXBException;
-import javax.xml.bind.Unmarshaller;
+import jakarta.xml.bind.JAXBContext;
+import jakarta.xml.bind.JAXBException;
+import jakarta.xml.bind.Unmarshaller;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -81,7 +82,8 @@ public class OsgiTemplatedConfigurationSetHandler {
         templateProcessor = new TemplateProcessor(properties, envPrefix, variableScopePrecedence);
         ClassLoader cl = Thread.currentThread().getContextClassLoader();
         Thread.currentThread().setContextClassLoader(getClass().getClassLoader());
-        final JAXBContext jc = JAXBContext.newInstance("hu.blackbelt.osgi.configuration.mapper.v1.xml.ns.definition", getClass().getClassLoader());
+        // The implementation is named here, because the lookup of the JAXB API does not find it in Karaf 4.5.
+        final JAXBContext jc = new JAXBContextFactory().createContext("hu.blackbelt.osgi.configuration.mapper.v1.xml.ns.definition", getClass().getClassLoader(), Collections.emptyMap());
         Thread.currentThread().setContextClassLoader(cl);
         unmarshaller = jc.createUnmarshaller();
     }

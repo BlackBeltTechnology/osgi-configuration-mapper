@@ -86,7 +86,7 @@ This is a single-module project (packaging: `bundle`). All classes live in `hu.b
 - **OSGi Declarative Services** — @Component, @Activate, @Modified, @Deactivate, @Reference
 - **OSGi MetaType** — @ObjectClassDefinition, @AttributeDefinition for config UI
 - **Freemarker 2.3.28** — template processing engine
-- **JAXB API 2.2** — XML extension file parsing (with Glassfish XJC 2.3.1 for code generation)
+- **Jakarta XML Binding 4.0** — XML extension file parsing; the GlassFish implementation is named in the code, because the API lookup does not find it in Karaf 4.5
 - **Google Guava 30.0-jre** — ImmutableMap, CaseFormat, Ordering, collection utilities
 - **Lombok 1.18.48** — @Slf4j, @SneakyThrows, @Builder, @Getter
 
@@ -98,7 +98,7 @@ This is a single-module project (packaging: `bundle`). All classes live in `hu.b
 - **JaCoCo 0.8.16** — code coverage
 - **SonarQube Maven Plugin 3.9.1.2184** — static analysis
 - **JUnit Jupiter 5.6.2** — test framework
-- **PAX Exam 4.13.4** — OSGi integration testing with Apache Felix 5.6.12
+- **PAX Exam 4.13.5** — OSGi integration testing in Apache Karaf 4.5.1 (JUnit 4 test, run by the JUnit Vintage engine)
 - **Mockito 5.25.0** — mocking
 - **Hamcrest 1.3** — assertion matchers
 
@@ -108,11 +108,11 @@ This is a single-module project (packaging: `bundle`). All classes live in `hu.b
 # Full build (compile, test, package as OSGi bundle, install to local repo)
 mvn clean install
 
-# Run tests only
-mvn clean test
+# Run tests only (they need the packaged bundle, so they run in the integration-test phase)
+mvn clean verify
 
 # Run a single test class
-mvn test -Dtest=DefaultTemplatedConfigSetTest
+mvn verify -Dtest=DefaultTemplatedConfigSetTest
 
 # Skip tests
 mvn clean install -DskipTests
@@ -168,7 +168,7 @@ mvn clean deploy -Prelease-central
 
 - **Main Branch:** `develop`
 - **Release Branch:** `master` (latest released version)
-- **Versioning:** CI-friendly `${revision}` property, currently `1.0.1-SNAPSHOT`
+- **Versioning:** CI-friendly `${revision}` property, currently `2.0.0-SNAPSHOT`
 - **Branch naming:** `feature/JNG-xxx_description`, `bugfix/JNG-xxx_description`, `release/X.Y.Z`
 - **Commit rule:** Every commit must reference a JIRA ticket (`JNG-xxx`)
 - See [CIFLOW.md](.github/CIFLOW.md) for detailed workflow diagrams
@@ -178,7 +178,7 @@ mvn clean deploy -Prelease-central
 1. This project produces an OSGi **bundle** (not a regular JAR). The `maven-bundle-plugin` generates the OSGi manifest with proper `Import-Package` and `Export-Package` headers.
 2. JAXB classes are **generated** during `generate-sources` phase from `configuration_mapper_v1.xsd`. Do not edit files in `target/generated-sources/jaxb/`.
 3. Lombok's `delombok` runs during `generate-sources` to produce de-sugared source for Javadoc generation.
-4. Tests are **OSGi integration tests** using PAX Exam — they boot a real Felix OSGi container. They require `--add-opens` JVM flags (configured in surefire plugin).
+4. Tests are **OSGi integration tests** using PAX Exam — they install the packaged bundle into a real Karaf container (unpacked to `target/exam/`). They require `--add-opens` JVM flags (configured in surefire plugin).
 5. Sensitive configuration values (keys containing "password" or "secret") are automatically masked in log output.
 6. The `ExtensibleBundleTracker` uses a single-threaded executor to avoid leaking platform threads during bundle event processing.
 
