@@ -1,0 +1,15 @@
+# AGENTS.md — `src/main/java/hu/blackbelt/configuration/mapper`
+
+Templated OSGi configuration mapper: finds `.template` files in bundles, renders them with FreeMarker and writes the results to Configuration Admin.
+
+| File | Purpose |
+| --- | --- |
+| `ConfigState.java` | Enum `ConfigState`: `UNCHANGED`, `NEW`, `FOREIGN`, `CHECKSUMCHANGE`. Result of the comparison in `OsgiTemplatedConfigurationSetHandler.setConfig`. |
+| `ConfigurationEntry.java` | Lombok `@Builder` value: `template` URL, `spec` and `instance` as `Optional`. `checkSum()` appends the `Optional` object itself, so its `Optional[...]` text enters the checksum. `equals` starts with `super.equals`, which is identity, so equal-valued entries are never equal. `getPidBaseName` throws when `instance` is set and the name has no `-<instance>`. |
+| `DefaultTemplatedConfigSet.java` | OSGi `@Component(name = "configset")` with mandatory static `ConfigurationAdmin`. `activate` wires the handler and `TemplateResourceBundleTracker`. `update` warns that a changed template path, env prefix or scope precedence needs a restart, then updates configs and refreshes all bundles. Method `loadVariableSciptPrecedence` is misspelled. |
+| `DefaultTemplatedConfigSetConfig.java` | Package-private `@ObjectClassDefinition` annotation: `templatePath` (default `/config-templates`), `envPrefix` (no default), `variableScopePrecedence` (default `osgi,environment,system`). |
+| `ExtensibleBundleTracker.java` | `BundleTracker` that runs the customizers' `addingBundle` on a single-thread `eventExecutor`. `removedBundle` waits on the future with `object.get()`. The executor is never shut down, and no `close` override exists. |
+| `OsgiTemplatedConfigurationSetHandler.java` | `processConfigs` creates or updates configurations, then deletes the ones tagged `__osgi_templated_created_by` that were not processed. `setConfig` classifies each result as `ConfigState`. `formatConfig` masks only keys containing `password` or `secret`. `createInstance` logs and swallows exceptions. The constructor restores the context class loader only when the JAXB context is created. |
+| `TemplateProcessor.java` | FreeMarker rendering with `VariableScope` precedence (`osgi`, `environment`, `system`). `resolvePid` returns the untrimmed text when its trimmed form is non-empty. `getConfig` never closes the template stream. `replacePrefixedKeys` maps env vars with the key prefix to lowerCamel names. |
+| `TemplateResourceBundleTracker.java` | `BundleTracker` for `ACTIVE` bundles. `collectConfigEntriesFromBundle` pairs each `.template` with `<name>.xml` or `<name-without-instance>.xml`. It runs `substring(0, lastIndexOf("-"))`, so a template name without `-` throws StringIndexOutOfBoundsException. |
+| `Utils.java` | Final class of static methods: `fromDictionary`, `toBoolean`, `toLong`, `toMap`, `getPidName`, `parsePid`, `sha1`, `loadProperties`, `readUrl`. `loadProperties` doubles every backslash before `Properties.load` (non-XML input), so escapes such as `\n` stay literal. `parsePid` splits at the first `-`. `readUrl` has an unused local `text`. |

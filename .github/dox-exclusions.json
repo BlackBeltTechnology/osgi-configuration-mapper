@@ -1,0 +1,6 @@
+[
+  {
+    "path": "src/test/resources/config-templates",
+    "reason": "Test data: input or expected output that tests read or compare"
+  }
+]
